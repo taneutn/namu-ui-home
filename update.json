@@ -1,7 +1,7 @@
 {
-  "versionCode": 16,
-  "versionName": "1.13",
-  "apk": "apk/GalaxyHome-1.13.apk",
-  "sha256": "cf9734b17556460ca6aa08c9b2b68d5233120ab53bb9e744efa41b545231331c",
-  "notes": "- 검색창의 가로 길이를 30% 줄였습니다.\n- 검색창을 누르면 가로로 30% 늘어납니다."
+  "versionCode": 17,
+  "versionName": "1.14",
+  "apk": "apk/GalaxyHome-1.14.apk",
+  "sha256": "3ea924f19cdc1363d157dff522b328898abf28a996ff0709f49ebd3a9f466f6d",
+  "notes": "- 검색창을 누르면 추천 앱, 주제별 설정, 최근 검색이 나옵니다.\n- 검색창의 가로 길이를 30% 줄이고, 누르면 30% 늘어나게 했습니다."
 }
