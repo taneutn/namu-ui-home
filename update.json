@@ -1,7 +1,7 @@
 {
-  "versionCode": 15,
-  "versionName": "1.12",
-  "apk": "apk/GalaxyHome-1.12.apk",
-  "sha256": "37d5ceb3fedc0354e0215f253a9ff9ec95f19b83f34f2e68a0eb25594368e34e",
-  "notes": "- 새 위젯이 페이지 가운데에 놓입니다.\n- 위젯 아래에 이름이 표시되지 않습니다."
+  "versionCode": 16,
+  "versionName": "1.13",
+  "apk": "apk/GalaxyHome-1.13.apk",
+  "sha256": "cf9734b17556460ca6aa08c9b2b68d5233120ab53bb9e744efa41b545231331c",
+  "notes": "- 검색창의 가로 길이를 30% 줄였습니다.\n- 검색창을 누르면 가로로 30% 늘어납니다."
 }
