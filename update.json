@@ -1,7 +1,7 @@
 {
-  "versionCode": 17,
-  "versionName": "1.14",
-  "apk": "apk/GalaxyHome-1.14.apk",
-  "sha256": "3ea924f19cdc1363d157dff522b328898abf28a996ff0709f49ebd3a9f466f6d",
-  "notes": "- 검색창을 누르면 추천 앱, 주제별 설정, 최근 검색이 나옵니다.\n- 검색창의 가로 길이를 30% 줄이고, 누르면 30% 늘어나게 했습니다."
+  "versionCode": 18,
+  "versionName": "1.15",
+  "apk": "apk/GalaxyHome-1.15.apk",
+  "sha256": "5b0756ef7d5770e9a0643a0899068237e6de8731b4a8aecad1edf8f63bc9e43e",
+  "notes": "- 검색할 때 키보드가 더 천천히 올라옵니다.\n- 그동안 검색창의 길이, 색, 안내 문구가 부드럽게 이어지며 변합니다."
 }
