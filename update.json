@@ -1,8 +1,8 @@
 {
-  "versionCode": 26,
-  "versionName": "1.23",
-  "apk": "apk/GalaxyHome-1.23.apk",
-  "sha256": "1607c8c1b181e69115b73afd6638909cab6f5979def4d9fd0070e023bd5d66d7",
-  "notes": "- 검색할 때 키보드가 더 빨리 올라옵니다.",
-  "notes_ja": "・検索時のキーボードがより速く表示されます。"
+  "versionCode": 27,
+  "versionName": "1.24",
+  "apk": "apk/GalaxyHome-1.24.apk",
+  "sha256": "42399f518b394553492d4781337c296b802e9e8f67811baee6220d05c589dd8d",
+  "notes": "앱 아이콘을 고양이 두 마리가 있는 집 모양으로 바꿨습니다.",
+  "notes_ja": "アプリのアイコンを、二匹の猫がいる家のデザインに変更しました。"
 }
