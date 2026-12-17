@@ -1,8 +1,8 @@
 {
-  "versionCode": 27,
-  "versionName": "1.24",
-  "apk": "apk/GalaxyHome-1.24.apk",
-  "sha256": "42399f518b394553492d4781337c296b802e9e8f67811baee6220d05c589dd8d",
-  "notes": "앱 아이콘을 고양이 두 마리가 있는 집 모양으로 바꿨습니다.",
-  "notes_ja": "アプリのアイコンを、二匹の猫がいる家のデザインに変更しました。"
+  "versionCode": 28,
+  "versionName": "1.25",
+  "apk": "apk/GalaxyHome-1.25.apk",
+  "sha256": "c120efa8dc7a10560c3226d820343400932482056d49ddf008f8a178043124bd",
+  "notes": "앱 아이콘을 나무와 미미가 있는 집 모양으로 바꿨습니다.",
+  "notes_ja": "アプリのアイコンを、namuとmimiがいる家のデザインに変更しました。"
 }
