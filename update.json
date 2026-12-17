@@ -1,7 +1,7 @@
 {
-  "versionCode": 18,
-  "versionName": "1.15",
-  "apk": "apk/GalaxyHome-1.15.apk",
-  "sha256": "5b0756ef7d5770e9a0643a0899068237e6de8731b4a8aecad1edf8f63bc9e43e",
-  "notes": "- 검색할 때 키보드가 더 천천히 올라옵니다.\n- 그동안 검색창의 길이, 색, 안내 문구가 부드럽게 이어지며 변합니다."
+  "versionCode": 19,
+  "versionName": "1.16",
+  "apk": "apk/GalaxyHome-1.16.apk",
+  "sha256": "fb177ab876bedbc58588292b4575aad66ee6c9af8609080e22094882dc95d39d",
+  "notes": "- 아이콘 둘레의 큰 흰색 테두리를 없애고 그림을 칸에 꽉 채웠습니다.\n- 검색창이 키보드보다 0.2초 먼저 변합니다."
 }
