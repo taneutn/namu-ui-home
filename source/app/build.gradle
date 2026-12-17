@@ -1,0 +1,35 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'com.example.galaxyhome'
+    compileSdk 37
+
+    defaultConfig {
+        applicationId 'com.example.galaxyhome'
+        minSdk 26
+        targetSdk 37
+        versionCode 29
+        versionName '1.26'
+    }
+
+    // 배포용 키는 저장소에 올리지 않는다. 키 파일이 없으면 각 PC의 기본 디버그 키로 서명된다.
+    def key = file('debug.keystore')
+    if (key.exists()) signingConfigs {
+        debug {
+            storeFile key
+            storePassword 'android'
+            keyAlias 'androiddebugkey'
+            keyPassword 'android'
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'androidx.recyclerview:recyclerview:1.4.0'
+    implementation 'androidx.viewpager2:viewpager2:1.1.0'
+}
