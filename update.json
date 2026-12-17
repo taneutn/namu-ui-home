@@ -1,7 +1,7 @@
 {
-  "versionCode": 19,
-  "versionName": "1.16",
-  "apk": "apk/GalaxyHome-1.16.apk",
-  "sha256": "fb177ab876bedbc58588292b4575aad66ee6c9af8609080e22094882dc95d39d",
-  "notes": "- 아이콘 둘레의 큰 흰색 테두리를 없애고 그림을 칸에 꽉 채웠습니다.\n- 검색창이 키보드보다 0.2초 먼저 변합니다."
+  "versionCode": 20,
+  "versionName": "1.17",
+  "apk": "apk/GalaxyHome-1.17.apk",
+  "sha256": "d38e18c9597f4ec744d3f742a13b5fb8e8f3275d049b70dcb8a71cb843ff9f16",
+  "notes": "- 검색창의 가로 길이를 30% 더 줄였습니다.\n- 검색 중 뒤로 가기를 한 번 누르면 키보드가 닫히고 보던 앱서랍 페이지로 돌아갑니다.\n- 앱서랍을 닫았다 열어도 마지막 페이지가 유지됩니다."
 }
