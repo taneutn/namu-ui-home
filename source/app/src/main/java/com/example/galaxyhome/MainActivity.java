@@ -202,6 +202,7 @@ public class MainActivity extends Activity implements AppRepository.Listener, La
         dismissMenu();
         closeFolder();
         endSelect();
+        widgetViews.clear(); // 이전 화면 위젯 뷰 참조 제거 — 재사용 시 addView 크래시 방지
         if (home.editing()) {
             edit.show(false);
             root.setBackgroundColor(Color.TRANSPARENT);
@@ -1392,7 +1393,7 @@ public class MainActivity extends Activity implements AppRepository.Listener, La
         Rect spot = onto == null ? null : boundsOf(onto.icon);
         endDrawerDrag();
         boolean fromBox = !cancelled && fromFolder != null && folders.byId(fromFolder) != null;
-        if (onto != null && mode == AppCell.MERGE && onto.app != null) mergeInDrawer(onto, pressedItem.app);
+        if (onto != null && mode == AppCell.MERGE && onto.app != null && pressedItem.app != null) mergeInDrawer(onto, pressedItem.app); // 위젯(app=null)은 병합 제외 — NPE 방지
         else if (!cancelled && (slot >= 0 || fromBox)) {
             if (slot >= 0) placeInDrawer(pressedItem.key, slot);
             if (fromBox) folders.move(pressedItem.key, null); // 폴더에서 꺼내 놓았다

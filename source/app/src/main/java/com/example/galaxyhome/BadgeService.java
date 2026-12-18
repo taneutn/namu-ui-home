@@ -35,7 +35,7 @@ public class BadgeService extends NotificationListenerService {
             for (StatusBarNotification s : all) {
                 Notification n = s.getNotification();
                 if (s.isOngoing() || (n.flags & Notification.FLAG_GROUP_SUMMARY) != 0) continue;
-                next.merge(s.getPackageName(), Math.max(1, n.number), Integer::sum);
+                next.merge(s.getPackageName(), 1, Integer::sum); // n.number는 보통 MAX_VALUE 기본값이라 건마다 1씩 더해 알림 개수를 센다
             }
         } catch (RuntimeException e) {
             Log.w("GalaxyHome", "Cannot count notifications", e);

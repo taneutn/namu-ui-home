@@ -561,8 +561,8 @@ final class HomeView extends LinearLayout {
             planned = new ArrayList<>(items);
             if (fromHome) planned.removeIf(i -> i.key.equals(dragItem.key));
             previewDock(dockNow);
-            if (slot != 100000 + at) performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
-            slot = 100000 + at;
+            if (slot != -1000 - at) performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+            slot = -1000 - at; // 10페이지 이상 격자 코드(100000+)와 겹치지 않게 독 슬롯은 음수 코드를 쓴다
             return true;
         }
         List<AppEntry> dockNow = new ArrayList<>(dockBefore);
