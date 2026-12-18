@@ -28,7 +28,7 @@
     <string name="home_search">ホーム画面に検索バーを表示</string>
     <string name="default_home">デフォルトのホームアプリに設定</string>
     <string name="default_home_on">現在のデフォルトのホームアプリです</string>
-    <string name="default_home_off">ホームボタンでこのランチャーが開きます</string>
+    <string name="default_home_off">デフォルトのホームアプリではありません。タップして設定してください</string>
     <string name="sort_name_short">名前順</string>
     <string name="sort_install_short">インストール順</string>
     <string name="view_mode">表示方法</string>

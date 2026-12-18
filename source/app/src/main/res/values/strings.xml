@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name" translatable="false">Galaxy Home Trial</string>
+    <string name="app_name" translatable="false">namuhome</string>
     <string name="search">검색</string>
     <string name="search_apps">앱 검색</string>
     <string name="no_results">검색 결과가 없습니다</string>
@@ -29,7 +29,7 @@
     <string name="home_search">홈 화면에 검색 표시</string>
     <string name="default_home">기본 홈 앱으로 설정</string>
     <string name="default_home_on">현재 기본 홈 앱입니다</string>
-    <string name="default_home_off">홈 버튼을 누르면 이 런처가 열립니다</string>
+    <string name="default_home_off">기본 홈 앱이 아닙니다. 눌러서 설정하세요</string>
     <string name="sort_name_short">이름순</string>
     <string name="sort_install_short">설치순</string>
     <string name="view_mode">보기 방식</string>
