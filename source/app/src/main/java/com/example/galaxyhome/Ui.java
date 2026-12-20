@@ -60,9 +60,6 @@ final class Ui {
     /** 검색창은 누르면 가로로 30% 늘어난다. */
     static final float SEARCH_STRETCH = 1.3f;
 
-    /** 폴더 창 뒤 블러 강도(최대 40dp 기준 60%). */
-    static final float FOLDER_BLUR = 0.6f;
-
     /** 늘어난 길이. 좁은 화면에서도 안내 문구가 잘리지 않을 만큼은 된다. */
     static int searchWide(Context c) {
         return Math.max(Math.round(searchWidth(c) * SEARCH_STRETCH), Math.min(dp(c, 310), c.getResources().getDisplayMetrics().widthPixels - dp(c, 32)));

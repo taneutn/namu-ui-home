@@ -571,19 +571,9 @@ public class MainActivity extends Activity implements AppRepository.Listener, La
         root.addView(folderView, root.indexOfChild(removeZone), new FrameLayout.LayoutParams(-1, -1));
         folderView.openFrom(from);
         openId = id;
-        soften(true);
     }
 
     private String openId;
-
-    /** 폴더가 열린 동안 뒤의 아이콘들을 흐리게 해서 밝은 유리창처럼 보이게 한다. */
-    private void soften(boolean on) {
-        if (Build.VERSION.SDK_INT < 31) return;
-        float r = Ui.dp(this, 40 * Ui.FOLDER_BLUR); // 창 뒤 블러 강도 60%
-        android.graphics.RenderEffect blur = on ? android.graphics.RenderEffect.createBlurEffect(r, r, android.graphics.Shader.TileMode.DECAL) : null;
-        home.setRenderEffect(blur);
-        drawer.setRenderEffect(blur);
-    }
 
     private void closeFolder() {
         if (folderView == null) return;
@@ -591,7 +581,6 @@ public class MainActivity extends Activity implements AppRepository.Listener, La
         FolderView closing = folderView;
         folderView = null;
         openId = null;
-        soften(false);
         closing.close(() -> root.removeView(closing));
         onAppsChanged();
     }
