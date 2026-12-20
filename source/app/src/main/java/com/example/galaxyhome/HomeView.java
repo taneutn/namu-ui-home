@@ -659,6 +659,7 @@ final class HomeView extends LinearLayout {
         if (dragItem.isWidget() || dragItem.isFolder()) return null;
         for (HomeItem i : items) {
             if (i.page != page || i.isWidget() || !visible(i) || i.key.equals(dragItem.key)) continue;
+            if (groupKeys != null && groupKeys.contains(i.key)) continue; // 함께 끄는 앱 위에서는 합치지 않는다
             float cx = (i.x + 0.5f) * cw, cy = (i.y + 0.5f) * ch - (Ui.homeLabels ? Ui.dp(getContext(), 13) : 0);
             float reach = Ui.iconSize(getContext()) * 0.34f;
             if (Math.abs(x - cx) < reach && Math.abs(y - cy) < reach) return i;
@@ -702,6 +703,38 @@ final class HomeView extends LinearLayout {
         if (items.removeIf(i -> i.isFolder() && gone.test(i.folderId()))) commit();
     }
 
+    // ---- 여러 앱을 함께 옮기기 ----
+
+    private java.util.Set<String> groupKeys;
+
+    /** 함께 끄는 앱 목록. 이 앱들은 합치기 대상에서 빠진다. */
+    void dragGroup(java.util.Set<String> keys) { groupKeys = keys; }
+
+    /** 함께 끄는 앱들의 칸을 숨기거나 되살린다. */
+    void ghostGroup(java.util.Set<String> ids, boolean on) {
+        for (PageView page : bound) for (int i = 0; i < page.getChildCount(); i++) {
+            View v = page.getChildAt(i);
+            HomeItem item = (HomeItem) v.getTag();
+            if (item != null && !item.isWidget() && ids.contains(item.key)) v.setAlpha(on ? 0f : 1f);
+        }
+    }
+
+    /** 함께 옮긴 앱들을 착지한 자리 근처의 빈칸에 차곡차곡 놓는다. 서랍에만 있던 앱도 홈에 새로 놓는다. */
+    void placeGroup(HomeItem landing, List<String> ids, java.util.Map<String, AppEntry> byId) {
+        for (String id : ids) {
+            HomeItem i = find(id);
+            if (i == null) {
+                AppEntry app = byId.get(id);
+                if (app == null) continue;
+                i = HomeItem.of(app);
+            }
+            items.remove(i);
+            if (landing == null || !putOn(items, i, landing.page, landing.x, landing.y)) putAnywhere(items, i, landing == null ? 0 : landing.page);
+            items.add(i);
+        }
+        commit();
+    }
+
     private List<HomeItem> plan(HomeItem target) {
         List<HomeItem> out = new ArrayList<>(), pushed = new ArrayList<>();
         for (HomeItem i : items) {
@@ -737,6 +770,7 @@ final class HomeView extends LinearLayout {
 
     void dragEnd(boolean keep) {
         justDropped = dragItem.key;
+        groupKeys = null;
         scheduleFlip(0);
         highlight(null);
         if (keep && planned != null) items = planned;
