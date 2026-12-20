@@ -69,10 +69,6 @@ public class MainActivity extends Activity implements AppRepository.Listener, La
     private String fromFolder;
     private boolean drawerDrag;
     private AppCell pressedCell, hoverCell;
-    private LinearLayout selectBar;
-    private java.util.Set<String> dragGroup;
-    private TextView deleteZone, ghostCount;
-    private boolean overDelete;
     private FolderView folderView;
     private EditOverlay edit;
     private ResizeOverlay resizer;
@@ -108,7 +104,6 @@ public class MainActivity extends Activity implements AppRepository.Listener, La
         Ui.read(prefs);
         look = prefs.look();
         language = prefs.text("language", "");
-        AppCell.selected = null;
         repository = AppRepository.get(this);
         store = new HomeStore(prefs, getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE);
         folders = new FolderStore(prefs, FolderStore.DRAWER);
@@ -131,21 +126,10 @@ public class MainActivity extends Activity implements AppRepository.Listener, La
         removeZone.setPadding(Ui.dp(this, 24), 0, Ui.dp(this, 24), 0);
         removeZone.setVisibility(View.GONE);
         root.addView(removeZone, new FrameLayout.LayoutParams(-2, Ui.dp(this, 48), Gravity.TOP | Gravity.CENTER_HORIZONTAL));
-        deleteZone = Ui.text(this, getString(R.string.uninstall_app), 14, 0xFFFFFFFF);
-        deleteZone.setGravity(Gravity.CENTER);
-        deleteZone.setPadding(Ui.dp(this, 24), 0, Ui.dp(this, 24), 0);
-        deleteZone.setVisibility(View.GONE);
-        root.addView(deleteZone, new FrameLayout.LayoutParams(-2, Ui.dp(this, 48), Gravity.TOP | Gravity.END));
         ghost = new ImageView(this);
         ghost.setVisibility(View.GONE);
         int big = Math.round(Ui.iconSize(this) * 1.12f);
         root.addView(ghost, new FrameLayout.LayoutParams(big, big, Gravity.TOP | Gravity.START));
-        ghostCount = Ui.text(this, "", 12.5f, 0xFFFFFFFF);
-        ghostCount.setTypeface(Ui.medium());
-        ghostCount.setGravity(Gravity.CENTER);
-        ghostCount.setBackground(Ui.round(0xFF3E82F7, Ui.dp(this, 12)));
-        ghostCount.setVisibility(View.GONE);
-        root.addView(ghostCount, new FrameLayout.LayoutParams(-2, Ui.dp(this, 22), Gravity.TOP | Gravity.START));
         setContentView(root);
         edgeToEdge(this);
         root.setOnApplyWindowInsetsListener((v, insets) -> {
@@ -215,7 +199,6 @@ public class MainActivity extends Activity implements AppRepository.Listener, La
         Ui.read(prefs);
         dismissMenu();
         closeFolder();
-        endSelect();
         widgetViews.clear(); // 이전 화면 위젯 뷰 참조 제거 — 재사용 시 addView 크래시 방지
         if (home.editing()) {
             edit.show(false);
@@ -291,8 +274,7 @@ public class MainActivity extends Activity implements AppRepository.Listener, La
     @Override public void onBackPressed() { handleBack(); } // Android 12 이하
 
     private void handleBack() {
-        if (AppCell.selected != null) endSelect();
-        else if (resizer != null) dismissMenu();
+        if (resizer != null) dismissMenu();
         else if (home.editing()) edit(false);
         else if (folderView != null) closeFolder();
         else if (drawer.searching()) drawer.closeSearch();
@@ -346,9 +328,7 @@ public class MainActivity extends Activity implements AppRepository.Listener, La
         drawer.insets(bars.top, bars.bottom, all.bottom);
         if (folderView != null) folderView.keyboard(all.bottom > bars.bottom + Ui.dp(this, 60));
         ((FrameLayout.LayoutParams) removeZone.getLayoutParams()).topMargin = bars.top + Ui.dp(this, 14);
-        ((FrameLayout.LayoutParams) deleteZone.getLayoutParams()).topMargin = bars.top + Ui.dp(this, 14);
         removeZone.requestLayout();
-        deleteZone.requestLayout();
     }
 
     // ---- 앱 목록 ----
@@ -599,7 +579,7 @@ public class MainActivity extends Activity implements AppRepository.Listener, La
     /** 폴더가 열린 동안 뒤의 아이콘들을 흐리게 해서 밝은 유리창처럼 보이게 한다. */
     private void soften(boolean on) {
         if (Build.VERSION.SDK_INT < 31) return;
-        float r = Ui.dp(this, 14);
+        float r = Ui.dp(this, 40 * Ui.FOLDER_BLUR); // 창 뒤 블러 강도 60%
         android.graphics.RenderEffect blur = on ? android.graphics.RenderEffect.createBlurEffect(r, r, android.graphics.Shader.TileMode.DECAL) : null;
         home.setRenderEffect(blur);
         drawer.setRenderEffect(blur);
@@ -698,72 +678,6 @@ public class MainActivity extends Activity implements AppRepository.Listener, La
         root.postDelayed(() -> openFolder(f.id, false, spot), 260);
     }
 
-    // ---- 여러 앱 선택 ----
-
-    private void beginSelect(AppEntry first) {
-        AppCell.selected = new java.util.LinkedHashSet<>();
-        AppCell.selected.add(first.id);
-        selectBar = new LinearLayout(this);
-        selectBar.setGravity(Gravity.CENTER_VERTICAL);
-        selectBar.setPadding(Ui.dp(this, 6), 0, Ui.dp(this, 6), 0);
-        selectBar.setBackground(Ui.round(0xF226282E, Ui.dp(this, 25)));
-        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(-2, Ui.dp(this, 50), Gravity.TOP | Gravity.CENTER_HORIZONTAL);
-        lp.topMargin = ((FrameLayout.LayoutParams) removeZone.getLayoutParams()).topMargin;
-        root.addView(selectBar, root.indexOfChild(removeZone), lp);
-        fillSelectBar();
-        redraw(root);
-    }
-
-    private void fillSelectBar() {
-        selectBar.removeAllViews();
-        barButton(getString(R.string.cancel), this::endSelect);
-        TextView count = Ui.text(this, getString(R.string.selected_count, AppCell.selected.size()), 14.5f, 0xFFFFFFFF);
-        count.setPadding(Ui.dp(this, 10), 0, Ui.dp(this, 10), 0);
-        selectBar.addView(count);
-        barButton(getString(R.string.make_folder), () -> {
-            List<String> ids = new ArrayList<>(AppCell.selected);
-            endSelect();
-            if (ids.isEmpty()) return;
-            if (progress > 0.5f) { // 앱스 화면에서 골랐으면 앱스 화면 폴더로
-                FolderStore.Folder f = folders.create("");
-                folderTakes(HomeItem.FOLDER + f.id, ids);
-                for (String id : ids) folders.move(id, f);
-                closeFolder();
-                onAppsChanged();
-                openFolder(f.id, false, (Rect) null);
-            } else groupSelected(ids); // 홈 화면에서 골랐으면 홈 폴더로
-        });
-        if (prefs.flag(Prefs.LOCKED, false) || prefs.flag(Prefs.HOME_ONLY, false)) return;
-        if (progress > 0.5f) {
-            barButton(getString(R.string.add_home), () -> {
-                List<String> ids = new ArrayList<>(AppCell.selected);
-                endSelect();
-                for (AppEntry app : visible(Prefs.SORT_NAME)) if (ids.contains(app.id) && !home.has(app.id)) home.add(HomeItem.of(app));
-                settle(false, Ui.SLOW);
-            });
-        } else {
-            barButton(getString(R.string.remove_home), () -> removeSelected(new ArrayList<>(AppCell.selected)));
-        }
-    }
-
-    private void barButton(String text, Runnable action) {
-        TextView t = Ui.springy(Ui.text(this, text, 14.5f, 0xFF8DB8FF));
-        t.setTypeface(Ui.medium());
-        t.setGravity(Gravity.CENTER);
-        t.setPadding(Ui.dp(this, 14), 0, Ui.dp(this, 14), 0);
-        t.setOnClickListener(v -> action.run());
-        selectBar.addView(t, new LinearLayout.LayoutParams(-2, -1));
-    }
-
-    private void endSelect() {
-        if (AppCell.selected == null) return;
-        AppCell.selected = null;
-        if (selectBar != null) root.removeView(selectBar);
-        selectBar = null;
-        redraw(root);
-        if (home.editing()) edit.topVisible(true); // 편집 모드에서 고르던 것이면 위쪽 버튼을 되살린다
-    }
-
     private void folderMenu(AppEntry folder, AppCell cell) {
         dismissMenu();
         if (homeFolders.byId(folder.folderId) != null) {
@@ -802,12 +716,6 @@ public class MainActivity extends Activity implements AppRepository.Listener, La
     private void launch(AppEntry app, View from) {
         if (app.isFolder()) {
             openFolder(app.folderId, false, from);
-            return;
-        }
-        if (AppCell.selected != null) { // 선택 중에는 열지 않고 고른다
-            if (!AppCell.selected.remove(app.id)) AppCell.selected.add(app.id);
-            fillSelectBar();
-            redraw(root);
             return;
         }
         Rect r = boundsOf(from);
@@ -863,10 +771,6 @@ public class MainActivity extends Activity implements AppRepository.Listener, La
             folderMenu(app, cell);
             return;
         }
-        if (AppCell.selected != null && AppCell.selected.contains(app.id) && openId == null) { // 고른 앱 중 하나를 길게 눌렀으면 함께 끈다
-            startGroupDrag(app, cell);
-            return;
-        }
         dismissMenu();
         drawer.hideKeyboard();
         boolean onHome = home.has(app.id), onDock = prefs.ids(DOCK).contains(app.id);
@@ -874,7 +778,6 @@ public class MainActivity extends Activity implements AppRepository.Listener, La
         boolean inDrawer = progress > 0.5f, inDock = !inDrawer && openId == null && !(cell.getTag() instanceof HomeItem);
         GlassMenu m = new GlassMenu(this).title(app.label, () -> appInfo(app.component, app.user));
         addShortcuts(m, app);
-        if (AppCell.selected == null && openId == null && !inDock) m.button(R.drawable.ic_select, R.string.select, () -> beginSelect(app));
         if (openId != null) {
             FolderStore owner = folders.byId(openId) != null ? folders : homeFolders;
             if (owner == folders || !locked) m.button(R.drawable.ic_remove, R.string.leave_folder, () -> {
@@ -921,16 +824,6 @@ public class MainActivity extends Activity implements AppRepository.Listener, La
         int big = Math.round(cell.icon.getWidth() * 1.12f);
         ghostSize(big, big);
         root.armItemDrag();
-    }
-
-    /** 고른 앱들 중 하나를 길게 눌렀을 때: 모두 함께 끌 준비를 한다. */
-    private void startGroupDrag(AppEntry app, AppCell cell) {
-        dismissMenu();
-        drawer.hideKeyboard();
-        dragGroup = new java.util.LinkedHashSet<>(AppCell.selected);
-        if (!dragGroup.contains(app.id)) dragGroup.add(app.id);
-        grab(app, cell);
-        root.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
     }
 
     private boolean hasWidgets(AppEntry app) {
@@ -993,13 +886,7 @@ public class MainActivity extends Activity implements AppRepository.Listener, La
             if (home.onNewPage()) {
                 home.addPage();
                 updateEdit();
-                return;
-            }
-            if (AppCell.selected != null) { // 선택 중에는 빈 곳을 탭하면 선택을 끝낸다
-                endSelect();
-                return;
-            }
-            edit(false);
+            } else edit(false);
         }
         @Override public View widgetView(HomeItem item) { return makeWidget(item); }
         @Override public void widgetMenu(HomeItem item, WidgetFrame frame) { showWidgetMenu(item, frame); }
@@ -1007,72 +894,6 @@ public class MainActivity extends Activity implements AppRepository.Listener, La
             settle(true, Ui.SLOW);
             drawer.openSearch();
         }
-
-        /** 편집 모드에서 앱을 탭할 때마다 고른 목록에 넣고 뺀다. */
-        @Override public void selectToggled(HomeItem item) {
-            if (item == null || item.app == null || item.isWidget() || item.isFolder()) return;
-            if (AppCell.selected == null) {
-                AppCell.selected = new java.util.LinkedHashSet<>();
-                edit.topVisible(false); // 위쪽 자리를 고르기 막대에 내어 준다
-                selectBar = new LinearLayout(MainActivity.this);
-                selectBar.setGravity(Gravity.CENTER_VERTICAL);
-                selectBar.setPadding(Ui.dp(MainActivity.this, 6), 0, Ui.dp(MainActivity.this, 6), 0);
-                selectBar.setBackground(Ui.round(0xF226282E, Ui.dp(MainActivity.this, 25)));
-                FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(-2, Ui.dp(MainActivity.this, 50), Gravity.TOP | Gravity.CENTER_HORIZONTAL);
-                lp.topMargin = ((FrameLayout.LayoutParams) removeZone.getLayoutParams()).topMargin;
-                root.addView(selectBar, root.indexOfChild(removeZone), lp);
-                root.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
-            }
-            if (!AppCell.selected.remove(item.app.id)) AppCell.selected.add(item.app.id);
-            if (AppCell.selected.isEmpty()) {
-                endSelect();
-                return;
-            }
-            fillEditBar();
-            home.selectionChanged();
-        }
-
-        private void fillEditBar() {
-            selectBar.removeAllViews();
-            barButton(getString(R.string.cancel), MainActivity.this::endSelect);
-            TextView count = Ui.text(MainActivity.this, getString(R.string.selected_count, AppCell.selected.size()), 14.5f, 0xFFFFFFFF);
-            count.setPadding(Ui.dp(MainActivity.this, 10), 0, Ui.dp(MainActivity.this, 10), 0);
-            selectBar.addView(count);
-            barButton(getString(R.string.make_folder), () -> groupSelected(new ArrayList<>(AppCell.selected)));
-            barButton(getString(R.string.remove_home), () -> removeSelected(new ArrayList<>(AppCell.selected)));
-        }
-    }
-
-    /** 고른 앱들을 첫 앱이 있던 자리에 폴더 하나로 묶는다. */
-    private void groupSelected(List<String> ids) {
-        for (String id : ids) {
-            HomeItem i = home.find(id);
-            if (i == null || i.isWidget() || i.isFolder()) return;
-        }
-        if (ids.size() < 2) return;
-        FolderStore.Folder f = homeFolders.create("");
-        for (String id : ids) {
-            homeFolders.move(id, f);
-            if (!id.equals(ids.get(0))) home.remove(id);
-        }
-        homeFolders.save();
-        home.replace(ids.get(0), new HomeItem(HomeItem.FOLDER + f.id));
-        endSelect();
-        onAppsChanged();
-    }
-
-    /** 고른 앱들을 홈 화면에서 모두 치운다. 앱은 앱스 화면에 남는다. */
-    private void removeSelected(List<String> ids) {
-        endSelect();
-        boolean changed = false;
-        for (String id : ids) {
-            HomeItem i = home.find(id);
-            if (i == null) continue;
-            if (i.isWidget()) forgetWidget(i.widgetId());
-            home.remove(id);
-            changed = true;
-        }
-        if (changed) onAppsChanged();
     }
 
     private void listen() {
@@ -1352,10 +1173,6 @@ public class MainActivity extends Activity implements AppRepository.Listener, La
         ghost.setScaleY(1f);
         ghost.setVisibility(View.VISIBLE);
         ghost.animate().scaleX(1.1f).scaleY(1.1f).setDuration(Ui.BASE).setInterpolator(Ui.SPRING).start(); // 손끝으로 떠오른다
-        if (dragGroup != null && dragGroup.size() > 1) { // 몇 개를 함께 끄는지 보여준다
-            ghostCount.setText(String.valueOf(dragGroup.size()));
-            ghostCount.setVisibility(View.VISIBLE);
-        }
     }
 
     private void setHover(AppCell cell, int mode) {
@@ -1374,32 +1191,21 @@ public class MainActivity extends Activity implements AppRepository.Listener, La
         closeFolder();
         if (animator != null) animator.cancel();
         overRemove = false;
-        overDelete = false;
         canDrop = false;
         liftGhost();
-        if (dragGroup == null) endSelect(); // 함께 끄는 중에는 고른 상태를 유지한다
         if (progress > 0.5f) { // 앱스 화면 안에서 끄는 동안: 다른 앱 위에 놓으면 폴더, 맨 위로 가져가면 홈 화면
             drawerDrag = true;
             boolean canLeave = !prefs.flag(Prefs.LOCKED, false) && !prefs.flag(Prefs.HOME_ONLY, false);
             removeZone.setText(R.string.move_home);
             removeZone.setVisibility(canLeave ? View.VISIBLE : View.GONE);
             removeZone.setBackground(Ui.round(0xCC303238, Ui.dp(this, 24)));
-            placeZones(dragGroup != null); // 여러 개면 왼쪽·오른쪽으로 나눈다
-            if (dragGroup != null && canLeave) { // 오른쪽 위: 고른 앱들 삭제
-                deleteZone.setVisibility(View.VISIBLE);
-                deleteZone.setBackground(Ui.round(0xCC303238, Ui.dp(this, 24)));
-            }
-            if (selectBar != null) selectBar.setVisibility(View.INVISIBLE); // 자리만 비워 둔다
             if (pressedCell != null) pressedCell.ghost(true);
-            if (dragGroup != null) drawer.ghostApps(dragGroup, true);
             return;
         }
         removeZone.setText(R.string.remove_home);
         removeZone.setVisibility(fromHome || fromDock || fromFolder != null ? View.VISIBLE : View.GONE);
         removeZone.setBackground(Ui.round(0x99303238, Ui.dp(this, 24)));
-        if (dragGroup != null) home.dragGroup(dragGroup);
         home.dragBegin(pressedItem);
-        if (dragGroup != null) home.ghostGroup(dragGroup, true);
     }
 
     @Override public void itemDrag(float x, float y) {
@@ -1412,7 +1218,6 @@ public class MainActivity extends Activity implements AppRepository.Listener, La
         }
         ghost.setTranslationX(x - ghost.getLayoutParams().width / 2f);
         ghost.setTranslationY(y - ghost.getLayoutParams().height * (pressedItem.isWidget() ? 0.5f : 0.75f));
-        followGhost();
         if (folderDrag) {
             if (folderView != null && folderView.holds(x, y)) {
                 AppCell over = folderView.cellAt(x, y - ghost.getLayoutParams().height * 0.25f);
@@ -1425,31 +1230,13 @@ public class MainActivity extends Activity implements AppRepository.Listener, La
             beginDrag();
         }
         if (drawerDrag) {
-            if (dragGroup != null) { // 여러 개: 왼쪽 위는 홈 화면으로, 오른쪽 위는 삭제
-                boolean left = overZone(removeZone, x, y), right = overZone(deleteZone, x, y);
-                if (left != overRemove) {
-                    overRemove = left;
-                    removeZone.setBackground(Ui.round(left ? 0xFFE5484D : 0xCC303238, Ui.dp(this, 24)));
-                    root.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
-                }
-                if (right != overDelete) {
-                    overDelete = right;
-                    deleteZone.setBackground(Ui.round(right ? 0xFFE5484D : 0xCC303238, Ui.dp(this, 24)));
-                    root.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
-                }
-                if (left || right) {
-                    setHover(null, AppCell.NONE);
-                    drawer.dragNear(x, y);
-                    return;
-                }
-            } else if (removeZone.getVisibility() == View.VISIBLE && y < removeZone.getBottom() + Ui.dp(this, 10)) {
+            if (removeZone.getVisibility() == View.VISIBLE && y < removeZone.getBottom() + Ui.dp(this, 10)) {
                 leaveDrawer();
                 return;
             }
             float gy = y - ghost.getLayoutParams().height * 0.25f;
             AppCell over = drawer.cellAt(x, gy);
             if (over != null && over.app != null && slotKey(over.app).equals(pressedItem.key)) over = null;
-            if (over != null && dragGroup != null && over.app != null && dragGroup.contains(over.app.id)) over = null; // 함께 끄는 앱 위에서는 반응하지 않는다
             if (over == null) setHover(null, AppCell.NONE);
             else if (!pressedItem.isFolder() && over.app != null && nearIcon(over, x, gy)) setHover(over, AppCell.MERGE);
             else if (drawer.slotOf(over) >= 0) setHover(over, AppCell.PLACE);
@@ -1572,10 +1359,6 @@ public class MainActivity extends Activity implements AppRepository.Listener, La
             dropInFolder(cancelled);
             return;
         }
-        if (dragGroup != null) {
-            dropGroup(cancelled);
-            return;
-        }
         if (drawerDrag) {
             dropInDrawer(cancelled);
             return;
@@ -1621,165 +1404,6 @@ public class MainActivity extends Activity implements AppRepository.Listener, La
             staleApps = false;
             onAppsChanged();
         }
-    }
-
-    /** 여러 앱을 함께 놓기: 다른 앱 위면 새 폴더로, 폴더 위면 그 안으로, 서랍 위쪽은 왼쪽 홈 이동·오른쪽 삭제. */
-    private void dropGroup(boolean cancelled) {
-        boolean inDrawer = drawerDrag;
-        List<String> ids = new ArrayList<>(dragGroup);
-        boolean left = inDrawer && overRemove && !cancelled;
-        boolean del = inDrawer && overDelete && !cancelled;
-        AppCell onto = inDrawer && !cancelled ? hoverCell : null;
-        int mode = hoverMode, at = onto == null ? -1 : drawer.slotOf(onto);
-        Rect spot = onto == null ? null : boundsOf(onto.icon);
-        if (inDrawer) endDrawerDrag();
-        if (cancelled) {
-            finishGroupDrag(null);
-            onAppsChanged(); // 숨겼던 칸을 되살린다
-            return;
-        }
-        if (left) { // 왼쪽 위: 홈 화면으로 이동
-            finishGroupDrag(null);
-            for (AppEntry app : visible(Prefs.SORT_NAME)) if (ids.contains(app.id) && !home.has(app.id)) home.add(HomeItem.of(app));
-            onAppsChanged();
-            settle(false, Ui.SLOW);
-            return;
-        }
-        if (del) { // 오른쪽 위: 고른 앱들 삭제
-            finishGroupDrag(null);
-            Map<String, AppEntry> byId = new HashMap<>();
-            for (AppEntry app : visible(Prefs.SORT_NAME)) byId.put(app.id, app);
-            for (String id : ids) {
-                AppEntry app = byId.get(id);
-                if (app == null || app.system) continue;
-                start(new Intent(Intent.ACTION_DELETE, Uri.fromParts("package", app.packageName, null)).putExtra(Intent.EXTRA_USER, app.user));
-            }
-            onAppsChanged();
-            return;
-        }
-        if (inDrawer) {
-            setHover(null, AppCell.NONE);
-            if (onto != null && mode == AppCell.MERGE && onto.app != null) mergeGroupInDrawer(onto, ids);
-            else if (at >= 0) { // 그 자리부터 차례로 끼워 넣는다
-                List<String> keys = new ArrayList<>(drawerKeys);
-                keys.removeAll(ids);
-                for (int i = 0; i < ids.size(); i++) keys.add(Math.min(at + i, keys.size()), ids.get(i));
-                saveSlots(keys);
-                onAppsChanged();
-            } else onAppsChanged(); // 그냥 놓으면 원래 자리로
-            if (spot != null) ghost.animate().translationX(spot.centerX() - ghost.getLayoutParams().width / 2f)
-                    .translationY(spot.centerY() - ghost.getLayoutParams().height / 2f);
-            finishGroupDrag(null);
-            return;
-        }
-        // 홈 화면 위
-        boolean keep = canDrop;
-        String ontoHome = keep && !overRemove ? home.combineKey() : null;
-        HomeItem landed = keep && !overRemove ? home.landing() : null;
-        home.dragEnd(keep);
-        if (ontoHome != null) mergeGroupOnHome(ontoHome, ids);
-        else if (keep && overRemove) { // 가운데 위: 홈 화면에서 지우기
-            for (String id : ids) home.remove(id);
-            onAppsChanged();
-        } else if (keep) {
-            Map<String, AppEntry> byId = new HashMap<>();
-            for (AppEntry app : visible(Prefs.SORT_NAME)) byId.put(app.id, app);
-            home.placeGroup(landed, ids, byId);
-            store(DOCK, home.dock());
-        } else Toast.makeText(this, R.string.no_space, Toast.LENGTH_SHORT).show();
-        finishGroupDrag(landed);
-    }
-
-    private void finishGroupDrag(HomeItem landed) {
-        ghostCount.setVisibility(View.GONE);
-        dragGroup = null;
-        overRemove = false;
-        overDelete = false;
-        deleteZone.setVisibility(View.GONE);
-        removeZone.setVisibility(View.GONE);
-        placeZones(false);
-        if (selectBar != null) selectBar.setVisibility(View.VISIBLE);
-        endSelect();
-        if (landed != null) { // 놓은 자리로 빨려 들어간다
-            Rect spot = home.boundsOf(landed);
-            float y = !Ui.homeLabels ? spot.centerY() : spot.centerY() - Ui.dp(this, 13);
-            ghost.animate().translationX(spot.centerX() - ghost.getLayoutParams().width / 2f)
-                    .translationY(y - ghost.getLayoutParams().height / 2f).scaleX(0.9f).scaleY(0.9f).alpha(0f)
-                    .setDuration(Ui.FAST).setInterpolator(Ui.EASE).withEndAction(() -> ghost.setVisibility(View.GONE)).start();
-        } else {
-            ghost.animate().alpha(0f).scaleX(0.5f).scaleY(0.5f).setDuration(Ui.FAST).setInterpolator(Ui.EASE)
-                    .withEndAction(() -> ghost.setVisibility(View.GONE)).start();
-        }
-        if (staleApps) {
-            staleApps = false;
-            onAppsChanged();
-        }
-    }
-
-    /** 고른 앱들을 다른 앱과 합쳐 새 폴더로. 폴더 위에 놓으면 그 폴더로 들어간다. */
-    private void mergeGroupInDrawer(AppCell onto, List<String> ids) {
-        AppEntry target = onto.app;
-        if (target.isFolder()) {
-            folderTakes(slotKey(target), ids);
-            for (String id : ids) folders.move(id, folders.byId(target.folderId));
-            onAppsChanged();
-            return;
-        }
-        FolderStore.Folder f = folders.create("");
-        List<String> all = new ArrayList<>();
-        all.add(target.id);
-        all.addAll(ids);
-        folderTakes(HomeItem.FOLDER + f.id, all);
-        folders.move(target.id, f);
-        for (String id : ids) folders.move(id, f);
-        Rect spot = boundsOf(onto.icon);
-        onAppsChanged();
-        root.postDelayed(() -> openFolder(f.id, false, spot), 260);
-    }
-
-    /** 홈 화면에서 고른 앱들을 다른 앱과 합쳐 새 폴더로. */
-    private void mergeGroupOnHome(String onto, List<String> ids) {
-        HomeItem target = home.find(onto);
-        if (target == null || target.app == null) return;
-        if (target.app.isFolder()) {
-            for (String id : ids) homeFolders.move(id, homeFolders.byId(target.app.folderId));
-        } else {
-            FolderStore.Folder f = homeFolders.create("");
-            f.apps.add(target.app.id);
-            homeFolders.move(target.app.id, f);
-            for (String id : ids) homeFolders.move(id, f);
-            Rect spot = home.boundsOf(target);
-            home.replace(onto, new HomeItem(HomeItem.FOLDER + f.id));
-            root.postDelayed(() -> openFolder(f.id, false, spot), 260);
-        }
-        pruneHomeFolders();
-        onAppsChanged();
-    }
-
-    /** 위쪽 존 위에 있는지. */
-    private boolean overZone(View zone, float x, float y) {
-        return zone.getVisibility() == View.VISIBLE && x >= zone.getLeft() - Ui.dp(this, 10)
-                && x <= zone.getRight() + Ui.dp(this, 10) && y >= 0 && y <= zone.getBottom() + Ui.dp(this, 10);
-    }
-
-    /** 위쪽 존을 가운데 하나로 둘지, 왼쪽·오른쪽 둘로 나눌지. */
-    private void placeZones(boolean split) {
-        FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) removeZone.getLayoutParams();
-        if (split) {
-            lp.gravity = Gravity.TOP | Gravity.START;
-            lp.leftMargin = Ui.dp(this, 14);
-            lp.rightMargin = 0;
-        } else {
-            lp.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
-            lp.leftMargin = lp.rightMargin = 0;
-        }
-        removeZone.requestLayout();
-    }
-
-    /** 함께 끄는 개수 배지가 고스트를 따라간다. */
-    private void followGhost() {
-        ghostCount.setTranslationX(ghost.getTranslationX() + ghost.getLayoutParams().width - Ui.dp(this, 14));
-        ghostCount.setTranslationY(ghost.getTranslationY() - Ui.dp(this, 8));
     }
 
     /** 일시적으로 안 보이는 앱(업데이트 중 등)의 자리는 지우지 않고 뒤에 남겨 둔다. */
@@ -1851,7 +1475,6 @@ public class MainActivity extends Activity implements AppRepository.Listener, La
     private void edit(boolean on) {
         if (home.editing() == on) return;
         dismissMenu();
-        if (AppCell.selected != null) endSelect(); // 이전에 고른 것이 남아 있으면 치운다
         home.edit(on);
         edit.show(on);
         root.setBackgroundColor(on ? 0x66000000 : Color.TRANSPARENT);
@@ -1936,10 +1559,7 @@ public class MainActivity extends Activity implements AppRepository.Listener, La
 
     private void settle(boolean open, int duration) {
         if (animator != null) animator.cancel();
-        if (!open) {
-            drawer.hideKeyboard();
-            endSelect();
-        }
+        if (!open) drawer.hideKeyboard();
         float target = open ? 1 : 0;
         if (duration == 0 || progress == target) {
             applyProgress(target);

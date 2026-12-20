@@ -368,20 +368,6 @@ final class DrawerView extends FrameLayout {
         return cellIn(pager.getVisibility() == VISIBLE ? pager : list, x, y, new int[2]);
     }
 
-    /** 함께 끄는 앱들의 칸을 숨기거나 되살린다. */
-    void ghostApps(java.util.Set<String> ids, boolean on) {
-        ghostIn(pager.getVisibility() == VISIBLE ? pager : list, ids, on);
-    }
-
-    private static void ghostIn(ViewGroup parent, java.util.Set<String> ids, boolean on) {
-        for (int i = 0; i < parent.getChildCount(); i++) {
-            View v = parent.getChildAt(i);
-            if (v instanceof AppCell) {
-                if (((AppCell) v).app != null && ids.contains(((AppCell) v).app.id)) ((AppCell) v).ghost(on);
-            } else if (v instanceof ViewGroup) ghostIn((ViewGroup) v, ids, on);
-        }
-    }
-
     static AppCell cellIn(ViewGroup parent, float x, float y, int[] at) {
         for (int i = 0; i < parent.getChildCount(); i++) {
             View v = parent.getChildAt(i);

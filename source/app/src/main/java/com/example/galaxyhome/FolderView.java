@@ -80,8 +80,8 @@ final class FolderView extends FrameLayout {
     private void paint() {
         Context c = getContext();
         int[] tone = Ui.folderTone(dimmed, folder.color), glassColors = new int[3];
-        // 뒤를 흐리게 할 수 있으면 더 투명하게
-        int alpha = android.os.Build.VERSION.SDK_INT >= 31 ? 0xB8000000 : 0xEE000000;
+        // 뒤를 흐리게 할 수 있으면 더 투명하게 (기존보다 20% 더 투명: 불투명도 × 0.8)
+        int alpha = android.os.Build.VERSION.SDK_INT >= 31 ? 0x93000000 : 0xBE000000;
         for (int k = 0; k < 3; k++) glassColors[k] = tone[k] & 0xFFFFFF | alpha;
         bright = android.graphics.Color.luminance(tone[0]) > 0.36f;
         INK = bright ? 0xFF1B1D22 : 0xFFFFFFFF;

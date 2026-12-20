@@ -146,9 +146,6 @@
     <string name="topic_all">すべての設定</string>
     <string name="language">言語</string>
     <string name="language_system">システムの言語に従う</string>
-    <string name="select">選択</string>
-    <string name="selected_count">%d個選択</string>
-    <string name="make_folder">フォルダを作成</string>
     <string name="add_apps">アプリを追加</string>
     <string name="folder_color">フォルダの色</string>
     <string name="move_home">ホーム画面に移動</string>

@@ -23,7 +23,6 @@ final class EditOverlay extends FrameLayout {
     private final LinearLayout top, bottom;
     private final ImageView main, delete;
     private View tidyBox;
-    private boolean selecting;
 
     EditOverlay(Context c, Host host) {
         super(c);
@@ -47,12 +46,6 @@ final class EditOverlay extends FrameLayout {
         button(R.drawable.ic_settings, R.string.settings, host::settings);
         addView(bottom, new LayoutParams(-1, Ui.dp(c, 84), Gravity.BOTTOM));
         setVisibility(GONE);
-    }
-
-    /** 앱을 여러 개 고르는 동안에는 위쪽 버튼을 숨긴다. */
-    void topVisible(boolean on) {
-        selecting = !on;
-        top.setVisibility(on ? VISIBLE : INVISIBLE);
     }
 
     private ImageView icon(int image, int description) {
@@ -97,7 +90,7 @@ final class EditOverlay extends FrameLayout {
 
     /** page가 '새 페이지' 칸이면 위쪽 버튼을 숨긴다. */
     void state(boolean isMain, boolean canDelete, boolean onNewPage) {
-        top.setVisibility(selecting || onNewPage ? INVISIBLE : VISIBLE);
+        top.setVisibility(onNewPage ? INVISIBLE : VISIBLE);
         main.setAlpha(isMain ? 1f : 0.45f);
         delete.setAlpha(canDelete ? 1f : 0.3f);
         delete.setEnabled(canDelete);

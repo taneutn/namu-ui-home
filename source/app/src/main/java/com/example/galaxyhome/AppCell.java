@@ -76,8 +76,6 @@ final class AppCell extends LinearLayout {
 
     private static final android.graphics.Paint BADGE = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
 
-    /** 여러 개 선택 중이면 고른 앱의 id, 아니면 null. */
-    static java.util.Set<String> selected;
     static final int NONE = 0, MERGE = 1, PLACE = 2;
     private int hovered;
 
@@ -88,21 +86,6 @@ final class AppCell extends LinearLayout {
         boolean on = mode == MERGE;
         icon.animate().scaleX(on ? 0.8f : 1f).scaleY(on ? 0.8f : 1f).setDuration(Ui.FAST).setInterpolator(Ui.EASE).start();
         invalidate();
-    }
-
-    private void drawMark(android.graphics.Canvas canvas) {
-        float r = Ui.dp(getContext(), 10), x = icon.getLeft() + r * 0.7f, y = icon.getTop() + r * 0.7f;
-        boolean on = selected.contains(app.id);
-        BADGE.setColor(on ? 0xFF3E82F7 : 0x80202228);
-        canvas.drawCircle(x, y, r, BADGE);
-        BADGE.setStyle(android.graphics.Paint.Style.STROKE);
-        BADGE.setStrokeWidth(Ui.dp(getContext(), 1.8f));
-        BADGE.setColor(0xFFFFFFFF);
-        if (on) {
-            canvas.drawLine(x - r * 0.42f, y, x - r * 0.08f, y + r * 0.36f, BADGE);
-            canvas.drawLine(x - r * 0.08f, y + r * 0.36f, x + r * 0.46f, y - r * 0.32f, BADGE);
-        } else canvas.drawCircle(x, y, r, BADGE);
-        BADGE.setStyle(android.graphics.Paint.Style.FILL);
     }
 
     /** 아이콘 오른쪽 위에 알림 개수를 그린다. */
@@ -121,7 +104,6 @@ final class AppCell extends LinearLayout {
             canvas.drawRoundRect(icon.getLeft() - more, icon.getTop() - more, icon.getRight() + more, icon.getBottom() + more, round, round, BADGE);
         }
         super.dispatchDraw(canvas);
-        if (selected != null && app != null && !app.isFolder()) drawMark(canvas);
         int count = Ui.badges && icon.getVisibility() == VISIBLE ? BadgeService.count(app) : 0;
         if (count <= 0) return;
         if (Ui.badgeDot) {

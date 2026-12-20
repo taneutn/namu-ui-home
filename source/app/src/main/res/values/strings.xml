@@ -147,9 +147,6 @@
     <string name="topic_all">전체 설정</string>
     <string name="language">언어</string>
     <string name="language_system">시스템 언어 따르기</string>
-    <string name="select">선택</string>
-    <string name="selected_count">%d개 선택</string>
-    <string name="make_folder">폴더 만들기</string>
     <string name="add_apps">앱 추가</string>
     <string name="folder_color">폴더 색</string>
     <string name="move_home">홈 화면으로 이동</string>
