@@ -37,7 +37,7 @@ final class Updater {
     static final String AUTO = "auto_update", LAST = "last_update_check", SKIPPED = "skipped_update";
     private static final String BASE = "https://raw.githubusercontent.com/taneutn/namu-ui-home/main/";
     private static final String TAG = "GalaxyHome";
-    private static final long INTERVAL = 6 * 60 * 60 * 1000L;
+    private static final long INTERVAL = 60 * 60 * 1000L;
     private static final int MAX_APK = 100 * 1024 * 1024;
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static boolean busy;
