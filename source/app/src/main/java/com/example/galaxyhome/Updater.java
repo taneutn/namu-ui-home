@@ -65,7 +65,7 @@ final class Updater {
         new Thread(() -> {
             JSONObject found = null;
             try {
-                found = new JSONObject(new String(read(BASE + "update.json", 64 * 1024), "UTF-8"));
+                found = new JSONObject(new String(read(BASE + "update.json?" + System.currentTimeMillis(), 64 * 1024), "UTF-8"));
                 prefs.putAll(LAST, String.valueOf(System.currentTimeMillis()));
             } catch (IOException | JSONException | RuntimeException e) {
                 Log.w(TAG, "Update check failed", e);
@@ -141,6 +141,7 @@ final class Updater {
         c.setConnectTimeout(15000);
         c.setReadTimeout(30000);
         c.setUseCaches(false);
+        c.setRequestProperty("Cache-Control", "no-cache"); // CDN이 묵은 update.json을 돌려주지 않게 한다
         if (c.getResponseCode() != 200) {
             int code = c.getResponseCode();
             c.disconnect();
