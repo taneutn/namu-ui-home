@@ -38,6 +38,8 @@ final class HomeView extends LinearLayout {
         void homeChanged();
         void editPageChanged();
         void editTapped();
+        /** 편집 모드에서 앱을 탭했을 때: 여러 개 고르기. */
+        void selectToggled(HomeItem item);
         void pageHeld(View card, int page);
     }
 
@@ -396,6 +398,55 @@ final class HomeView extends LinearLayout {
         for (int p = from; p < pageCount; p++) if (putOn(all, item, p, -1, -1)) return;
         for (int p = 0; p < Math.min(from, pageCount); p++) if (putOn(all, item, p, -1, -1)) return;
         item.at(pageCount++, 0, 0);
+    }
+
+    /** 자동 정렬: 앱과 폴더는 순서를 지키며 차곡차곡 옮기고, 위젯은 제자리에 둔다. */
+    void tidy(boolean bottomUp) {
+        if (pager.getHeight() <= 0 || dragItem != null || held != null) return;
+        List<HomeItem> movable = new ArrayList<>();
+        for (HomeItem i : items) if (visible(i) && !i.isWidget()) movable.add(i);
+        movable.sort((a, b) -> a.page != b.page ? Integer.compare(a.page, b.page)
+                : a.y != b.y ? Integer.compare(a.y, b.y) : Integer.compare(a.x, b.x));
+        List<HomeItem> out = new ArrayList<>();
+        for (HomeItem i : items) if (!visible(i) || i.isWidget()) out.add(i);
+        for (HomeItem i : movable) {
+            boolean placed = false;
+            for (int p = 0; p < pageCount && !placed; p++) placed = tidySpot(out, i, p, bottomUp);
+            if (!placed) { // 다 찼으면 새 페이지를 만든다
+                pageCount++;
+                tidySpot(out, i, pageCount - 1, bottomUp);
+            }
+            out.add(i);
+        }
+        while (pageCount > 1) { // 비어 있는 마지막 페이지는 없앤다
+            boolean keep = false;
+            for (HomeItem i : out) if (i.page == pageCount - 1) { keep = true; break; }
+            if (keep) break;
+            pageCount--;
+        }
+        items = out;
+        mainPage = Math.min(mainPage, pageCount - 1);
+        commit();
+        if (pager.getCurrentItem() >= pageCount) pager.setCurrentItem(mainPage, false);
+    }
+
+    /** page에서 위에서부터 또는 아래에서부터 빈칸을 찾아 넣는다. */
+    private boolean tidySpot(List<HomeItem> all, HomeItem item, int page, boolean bottomUp) {
+        for (int step = 0; step < rows; step++) {
+            int y = bottomUp ? rows - 1 - step : step;
+            for (int x = 0; x + item.w <= columns; x++) {
+                if (free(all, page, x, y, item.w, item.h)) {
+                    item.at(page, x, y);
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /** 선택 표시를 다시 그린다. */
+    void selectionChanged() {
+        for (PageView page : bound) for (int i = 0; i < page.getChildCount(); i++) page.getChildAt(i).invalidate();
     }
 
     private void commit() {
@@ -788,7 +839,7 @@ final class HomeView extends LinearLayout {
             setTranslationX(0);
             if (dragItem != null) pager.post(pager::requestTransform);
             removeAllViews();
-            setOnClickListener(editing ? v -> host.editTapped() : null);
+            setOnClickListener(editing ? v -> tapped() : null);
             setClickable(editing);
             setOnLongClickListener(editing ? v -> lift() : null);
             setLongClickable(editing);
@@ -817,6 +868,31 @@ final class HomeView extends LinearLayout {
             performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
             host.pageHeld(this, index);
             return true;
+        }
+
+        private float tapX, tapY;
+
+        /** 편집 모드에서는 페이지 전체가 눌리므로, 어디를 탭했는지 직접 찾는다. */
+        @Override public boolean onTouchEvent(android.view.MotionEvent e) {
+            if (editing && e.getActionMasked() == android.view.MotionEvent.ACTION_DOWN) {
+                tapX = e.getX();
+                tapY = e.getY();
+            }
+            return super.onTouchEvent(e);
+        }
+
+        /** 빈 곳은 페이지 조작, 앱 위는 여러 개 선택. */
+        private void tapped() {
+            for (int i = 0; i < getChildCount(); i++) {
+                View v = getChildAt(i);
+                HomeItem item = (HomeItem) v.getTag();
+                if (item == null || item.isWidget() || item.isFolder() || !visible(item)) continue;
+                if (tapX >= v.getLeft() && tapX < v.getRight() && tapY >= v.getTop() && tapY < v.getBottom()) {
+                    host.selectToggled(item);
+                    return;
+                }
+            }
+            host.editTapped();
         }
 
         void hideDragged() {

@@ -157,4 +157,6 @@
     <string name="tidy_done">빈칸을 채웠습니다</string>
     <string name="tidy_none">채울 빈칸이 없습니다</string>
     <string name="sort_custom">사용자 지정 순서</string>
+    <string name="tidy_top">위에서부터 정렬</string>
+    <string name="tidy_bottom">아래에서부터 정렬</string>
 </resources>

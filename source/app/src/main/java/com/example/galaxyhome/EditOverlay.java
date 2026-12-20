@@ -8,7 +8,7 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-/** 홈 화면 편집 모드의 위쪽(기본 페이지, 삭제)과 아래쪽(추가, 배경화면, 위젯, 설정) 버튼. */
+/** 홈 화면 편집 모드의 위쪽(기본 페이지, 삭제)과 아래쪽(추가, 배경화면, 위젯, 정렬, 설정) 버튼. */
 final class EditOverlay extends FrameLayout {
     interface Host {
         void makeMain();
@@ -16,11 +16,14 @@ final class EditOverlay extends FrameLayout {
         void newPage();
         void wallpaper();
         void widgets();
+        void tidy();
         void settings();
     }
 
     private final LinearLayout top, bottom;
     private final ImageView main, delete;
+    private View tidyBox;
+    private boolean selecting;
 
     EditOverlay(Context c, Host host) {
         super(c);
@@ -40,9 +43,16 @@ final class EditOverlay extends FrameLayout {
         button(R.drawable.ic_add, R.string.add_page, host::newPage);
         button(R.drawable.ic_wallpaper, R.string.section_wallpaper, host::wallpaper);
         button(R.drawable.ic_widget, R.string.widgets, host::widgets);
+        tidyBox = button(R.drawable.ic_sort, R.string.tidy, host::tidy);
         button(R.drawable.ic_settings, R.string.settings, host::settings);
         addView(bottom, new LayoutParams(-1, Ui.dp(c, 84), Gravity.BOTTOM));
         setVisibility(GONE);
+    }
+
+    /** 앱을 여러 개 고르는 동안에는 위쪽 버튼을 숨긴다. */
+    void topVisible(boolean on) {
+        selecting = !on;
+        top.setVisibility(on ? VISIBLE : INVISIBLE);
     }
 
     private ImageView icon(int image, int description) {
@@ -56,7 +66,7 @@ final class EditOverlay extends FrameLayout {
         return v;
     }
 
-    private void button(int image, int text, Runnable action) {
+    private View button(int image, int text, Runnable action) {
         Context c = getContext();
         LinearLayout box = new LinearLayout(c);
         box.setOrientation(LinearLayout.VERTICAL);
@@ -71,8 +81,11 @@ final class EditOverlay extends FrameLayout {
         box.addView(label);
         box.setOnClickListener(x -> action.run());
         Ui.springy(box);
-        bottom.addView(box, new LinearLayout.LayoutParams(Ui.dp(c, Ui.tablet(c) ? 116 : 84), -1));
+        bottom.addView(box, new LinearLayout.LayoutParams(0, -1, 1f)); // 버튼이 늘어도 균등하게 나뉜다
+        return box;
     }
+
+    View tidyButton() { return tidyBox; }
 
     void place(int insetTop, int insetBottom, int width) {
         LayoutParams t = (LayoutParams) top.getLayoutParams();
@@ -84,7 +97,7 @@ final class EditOverlay extends FrameLayout {
 
     /** page가 '새 페이지' 칸이면 위쪽 버튼을 숨긴다. */
     void state(boolean isMain, boolean canDelete, boolean onNewPage) {
-        top.setVisibility(onNewPage ? INVISIBLE : VISIBLE);
+        top.setVisibility(selecting || onNewPage ? INVISIBLE : VISIBLE);
         main.setAlpha(isMain ? 1f : 0.45f);
         delete.setAlpha(canDelete ? 1f : 0.3f);
         delete.setEnabled(canDelete);

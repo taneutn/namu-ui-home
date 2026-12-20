@@ -44,6 +44,10 @@ final class Prefs {
     boolean reverse() { return p.getBoolean("sort_reverse", false); }
     void reverse(boolean v) { p.edit().putBoolean("sort_reverse", v).apply(); }
 
+    /** 홈 화면 자동 정렬을 아래에서부터 채울지. 끄면 위에서부터 채운다. */
+    boolean tidyBottom() { return p.getBoolean("home_tidy_bottom", true); }
+    void tidyBottom(boolean v) { p.edit().putBoolean("home_tidy_bottom", v).apply(); }
+
     static final String HIDDEN = "hidden_apps", LOCKED = "home_locked", HOME_ONLY = "home_only", NEW_APPS = "add_new_apps",
             APPS_BUTTON = "apps_button", HOME_LABELS = "home_labels", PULL_DOWN = "pull_down",
             ROTATE = "rotate", BADGES = "badges", BADGE_DOT = "badge_dot", ICON_STEP = "icon_step", WIDE = "wide_layout";

@@ -739,6 +739,7 @@ public class MainActivity extends Activity implements AppRepository.Listener, La
         if (selectBar != null) root.removeView(selectBar);
         selectBar = null;
         redraw(root);
+        if (home.editing()) edit.topVisible(true); // 편집 모드에서 고르던 것이면 위쪽 버튼을 되살린다
     }
 
     private void folderMenu(AppEntry folder, AppCell cell) {
@@ -956,7 +957,13 @@ public class MainActivity extends Activity implements AppRepository.Listener, La
             if (home.onNewPage()) {
                 home.addPage();
                 updateEdit();
-            } else edit(false);
+                return;
+            }
+            if (AppCell.selected != null) { // 선택 중에는 빈 곳을 탭하면 선택을 끝낸다
+                endSelect();
+                return;
+            }
+            edit(false);
         }
         @Override public View widgetView(HomeItem item) { return makeWidget(item); }
         @Override public void widgetMenu(HomeItem item, WidgetFrame frame) { showWidgetMenu(item, frame); }
@@ -964,6 +971,74 @@ public class MainActivity extends Activity implements AppRepository.Listener, La
             settle(true, Ui.SLOW);
             drawer.openSearch();
         }
+
+        /** 편집 모드에서 앱을 탭할 때마다 고른 목록에 넣고 뺀다. */
+        @Override public void selectToggled(HomeItem item) {
+            if (item == null || item.app == null || item.isWidget() || item.isFolder()) return;
+            if (AppCell.selected == null) {
+                AppCell.selected = new java.util.LinkedHashSet<>();
+                edit.topVisible(false); // 위쪽 자리를 고르기 막대에 내어 준다
+                selectBar = new LinearLayout(MainActivity.this);
+                selectBar.setGravity(Gravity.CENTER_VERTICAL);
+                selectBar.setPadding(Ui.dp(MainActivity.this, 6), 0, Ui.dp(MainActivity.this, 6), 0);
+                selectBar.setBackground(Ui.round(0xF226282E, Ui.dp(MainActivity.this, 25)));
+                FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(-2, Ui.dp(MainActivity.this, 50), Gravity.TOP | Gravity.CENTER_HORIZONTAL);
+                lp.topMargin = ((FrameLayout.LayoutParams) removeZone.getLayoutParams()).topMargin;
+                root.addView(selectBar, root.indexOfChild(removeZone), lp);
+                root.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+            }
+            if (!AppCell.selected.remove(item.app.id)) AppCell.selected.add(item.app.id);
+            if (AppCell.selected.isEmpty()) {
+                endSelect();
+                return;
+            }
+            fillEditBar();
+            home.selectionChanged();
+        }
+
+        private void fillEditBar() {
+            selectBar.removeAllViews();
+            barButton(getString(R.string.cancel), MainActivity.this::endSelect);
+            TextView count = Ui.text(MainActivity.this, getString(R.string.selected_count, AppCell.selected.size()), 14.5f, 0xFFFFFFFF);
+            count.setPadding(Ui.dp(MainActivity.this, 10), 0, Ui.dp(MainActivity.this, 10), 0);
+            selectBar.addView(count);
+            barButton(getString(R.string.make_folder), MainActivity.this::groupSelected);
+            barButton(getString(R.string.remove_home), MainActivity.this::removeSelected);
+        }
+    }
+
+    /** 고른 앱들을 첫 앱이 있던 자리에 폴더 하나로 묶는다. */
+    private void groupSelected() {
+        List<String> ids = new ArrayList<>(AppCell.selected);
+        for (String id : ids) {
+            HomeItem i = home.find(id);
+            if (i == null || i.isWidget() || i.isFolder()) return;
+        }
+        if (ids.size() < 2) return;
+        FolderStore.Folder f = homeFolders.create("");
+        for (String id : ids) {
+            homeFolders.move(id, f);
+            if (!id.equals(ids.get(0))) home.remove(id);
+        }
+        homeFolders.save();
+        home.replace(ids.get(0), new HomeItem(HomeItem.FOLDER + f.id));
+        endSelect();
+        onAppsChanged();
+    }
+
+    /** 고른 앱들을 홈 화면에서 모두 치운다. 앱은 앱스 화면에 남는다. */
+    private void removeSelected() {
+        List<String> ids = new ArrayList<>(AppCell.selected);
+        endSelect();
+        boolean changed = false;
+        for (String id : ids) {
+            HomeItem i = home.find(id);
+            if (i == null) continue;
+            if (i.isWidget()) forgetWidget(i.widgetId());
+            home.remove(id);
+            changed = true;
+        }
+        if (changed) onAppsChanged();
     }
 
     private void listen() {
@@ -1546,6 +1621,7 @@ public class MainActivity extends Activity implements AppRepository.Listener, La
     private void edit(boolean on) {
         if (home.editing() == on) return;
         dismissMenu();
+        if (AppCell.selected != null) endSelect(); // 이전에 고른 것이 남아 있으면 치운다
         home.edit(on);
         edit.show(on);
         root.setBackgroundColor(on ? 0x66000000 : Color.TRANSPARENT);
@@ -1588,6 +1664,26 @@ public class MainActivity extends Activity implements AppRepository.Listener, La
             openWidgetPicker();
         }
         @Override public void settings() { leaveEdit(SettingsActivity.HOME); }
+
+        /** 자동 정렬: 어느 쪽부터 채울지 고른다. 고른 방향은 다음에도 기억된다. */
+        @Override public void tidy() {
+            dismissMenu();
+            boolean bottom = prefs.tidyBottom();
+            View anchor = edit.tidyButton();
+            Rect at = anchor != null && anchor.getWidth() > 0 ? boundsOf(anchor)
+                    : new Rect(root.getWidth() / 2, root.getHeight() - Ui.dp(MainActivity.this, 120),
+                            root.getWidth() / 2, root.getHeight() - Ui.dp(MainActivity.this, 60));
+            menu = new GlassMenu(MainActivity.this)
+                    .item(R.string.tidy_top, !bottom, () -> {
+                        prefs.tidyBottom(false);
+                        home.tidy(false);
+                    })
+                    .item(R.string.tidy_bottom, bottom, () -> {
+                        prefs.tidyBottom(true);
+                        home.tidy(true);
+                    })
+                    .show(root, at);
+        }
 
         /** 설정이 화면을 덮은 뒤 편집을 끝내서, 돌아오면 바로 홈 화면이 보이게 한다. */
         private void leaveEdit(int page) {

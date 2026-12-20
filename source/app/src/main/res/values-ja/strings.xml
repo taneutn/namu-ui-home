@@ -156,4 +156,6 @@
     <string name="tidy_done">空きスペースを詰めました</string>
     <string name="tidy_none">詰める空きスペースはありません</string>
     <string name="sort_custom">カスタム順</string>
+    <string name="tidy_top">上から整列</string>
+    <string name="tidy_bottom">下から整列</string>
 </resources>
